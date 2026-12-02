@@ -6,19 +6,19 @@ Il logo di CachyOS in **3D che gira** accanto alle informazioni di fastfetch, og
 
 *(L'anteprima mostra solo il logo: nel terminale a destra ci sono le solite informazioni di fastfetch.)*
 
-Il logo è un modello 3D fatto in Blender a partire dall'SVG ufficiale di CachyOS: la "C" in rilievo con le sue facce a origami e i tre pallini come sfere lucide. [anifetch](https://github.com/Notenlish/anifetch) lo trasforma in caratteri a blocchi colorati con [chafa](https://hpjansson.org/chafa/) e lo fa girare al posto del logo fisso di fastfetch.
+Il logo è un modello 3D fatto in Blender a partire dall'SVG ufficiale di CachyOS: la "C" in rilievo con le sue facce a origami e i tre pallini come sfere lucide. [chafa](https://hpjansson.org/chafa/) lo trasforma in caratteri a blocchi colorati e il logo gira **in sottofondo**: il prompt è subito libero e puoi scrivere mentre il logo gira.
 
 ## Cosa serve
 
 - fish
 - fastfetch, chafa, ffmpeg
-- pipx (per installare `anifetch-cli`)
+- python3 (solo libreria standard)
 - un terminale con colori a 24 bit (GNOME Console, Ptyxis, Konsole, kitty, Alacritty…)
 
 Su CachyOS/Arch:
 
 ```sh
-sudo pacman -S --needed fish fastfetch chafa ffmpeg python-pipx
+sudo pacman -S --needed fish fastfetch chafa ffmpeg python
 ```
 
 ## Installazione
@@ -34,20 +34,18 @@ Poi apri un nuovo terminale. Lo script lavora solo nella tua home, senza sudo:
 | Cosa | Dove |
 |---|---|
 | funzione `cachyfetch` | `~/.config/fish/functions/cachyfetch.fish` |
-| config di fastfetch | `~/.config/fastfetch/cachyfetch.jsonc` |
-| GIF del logo | `~/.local/share/cachyfetch/` |
+| GIF del logo e `cachyfetch-anim.py` | `~/.local/share/cachyfetch/` |
 | saluto all'avvio | in fondo a `~/.config/fish/config.fish` |
-| `anifetch-cli` | con `pipx`, se non c'è già |
 
-Alla fine prepara la cache dell'animazione, così al primo avvio parte subito.
+Alla fine prepara i fotogrammi in `~/.cache/cachyfetch/`, così al primo avvio parte subito.
 
 ## Uso
 
-All'apertura del terminale il logo gira finché non premi un tasto. Quel tasto ferma l'animazione ma non viene scritto.
+All'apertura del terminale il logo gira mentre scrivi il primo comando. Si ferma sull'ultimo fotogramma quando premi Invio (da lì lo schermo scorre e il logo finirebbe sopra il testo) o quando ridimensioni la finestra.
 
 ```sh
-cachyfetch           # gira finché non premi un tasto
-cachyfetch -l 2      # gira 2 volte (3 secondi a giro)
+cachyfetch           # fastfetch + logo che gira in sottofondo
+cachyfetch --stop    # ferma il logo
 ```
 
 Se la finestra è più stretta di 110 colonne o più bassa di 26 righe, parte il fastfetch normale per non rompere l'impaginazione.
@@ -86,13 +84,13 @@ In `build/spin3d.py` puoi cambiare spessore del rilievo, luci, camera e material
 ## Come funziona
 
 - **3D**: `spin3d.py` importa l'SVG in Blender, estrude i triangoli del logo in un solido e ci proietta sopra i colori originali; i fianchi sono verde-acqua scuro per far vedere lo spessore. Le sfere girano insieme al logo. 72 fotogrammi con sfondo trasparente: un giro completo in 3 secondi che si ripete senza scatti.
-- **Terminale**: anifetch usa una GIF e non un video, perché solo così mantiene la trasparenza e lo sfondo resta quello del terminale.
-- **Shell e terminale giusti**: sotto anifetch fastfetch vedrebbe `anifetch` come shell. `cachyfetch` legge shell, terminale e font del terminale da fish e li passa a fastfetch (`FF_SHELL`, `FF_TERM`, `FF_TERMFONT`).
+- **Fotogrammi**: `cachyfetch-anim.py` estrae i fotogrammi della GIF con ffmpeg (la GIF mantiene la trasparenza, così lo sfondo resta quello del terminale) e li converte con chafa, una volta sola, in `~/.cache/cachyfetch/`.
+- **Sottofondo**: fastfetch stampa le informazioni con il primo fotogramma come logo. Poi `cachyfetch-anim.py` chiede al terminale la posizione del cursore, calcola dove sta il logo e parte in sottofondo: ogni fotogramma è una sola scrittura su `/dev/tty` che salva il cursore, ridisegna il logo e lo rimette dov'era, quindi non si mescola con quello che scrivi. Al primo comando fish lo ferma (`fish_preexec`/`fish_prompt`).
 - **Schede nuove**: alcuni terminali avviano la shell a 80×24 prima di dare alla scheda la misura vera. `cachyfetch` aspetta fino a mezzo secondo prima di decidere se c'è spazio.
 
 ## English
 
-Spinning 3D CachyOS logo next to fastfetch info in fish, made with Blender and played by anifetch + chafa. Install with `./install.sh` (needs fish, fastfetch, chafa, ffmpeg, pipx). `set -U cachyfetch_colore rosso` for the red logo. Rebuild the GIFs with `build/make.sh`.
+Spinning 3D CachyOS logo next to fastfetch info in fish, made with Blender and rendered with chafa. It spins in the background, so you can type while it moves; it stops at your first command. Install with `./install.sh` (needs fish, fastfetch, chafa, ffmpeg, python3). `set -U cachyfetch_colore rosso` for the red logo. Rebuild the GIFs with `build/make.sh`.
 
 ## Licenza
 

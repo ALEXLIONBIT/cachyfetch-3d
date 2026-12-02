@@ -7,25 +7,20 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}/cachyfetch
 conf=${XDG_CONFIG_HOME:-$HOME/.config}
 
 missing=()
-for c in fish fastfetch chafa ffmpeg pipx; do
+for c in fish fastfetch chafa ffmpeg python3; do
     command -v "$c" >/dev/null || missing+=("$c")
 done
 if ((${#missing[@]})); then
-    pkgs=$(printf '%s\n' "${missing[@]}" | sed 's/^pipx$/python-pipx/' | tr '\n' ' ')
+    pkgs=$(printf '%s\n' "${missing[@]}" | sed 's/^python3$/python/' | tr '\n' ' ')
     echo "Mancano: ${missing[*]}"
     echo "Su CachyOS/Arch:  sudo pacman -S --needed $pkgs"
     exit 1
 fi
 
-if ! command -v anifetch >/dev/null; then
-    echo "Installo anifetch-cli con pipx..."
-    pipx install anifetch-cli
-fi
-
-mkdir -p "$data" "$conf/fish/functions" "$conf/fastfetch"
+mkdir -p "$data" "$conf/fish/functions"
 cp "$here"/logo/*.gif "$data/"
+cp "$here/fish/cachyfetch-anim.py" "$data/"
 cp "$here/fish/cachyfetch.fish" "$conf/fish/functions/"
-cp "$here/fastfetch/cachyfetch.jsonc" "$conf/fastfetch/"
 
 # Il saluto va in fondo a config.fish: su CachyOS config.fish carica
 # cachyos-config.fish, che definisce già un fish_greeting con fastfetch.
@@ -34,7 +29,7 @@ touch "$cfg"
 if ! grep -q '# cachyfetch: saluto' "$cfg"; then
     cat >>"$cfg" <<'EOF'
 
-# cachyfetch: saluto con il logo CachyOS 3D (un tasto lo ferma)
+# cachyfetch: saluto con il logo CachyOS 3D che gira mentre scrivi
 function fish_greeting
     cachyfetch
 end

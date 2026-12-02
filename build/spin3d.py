@@ -1,4 +1,4 @@
-# Logo CachyOS 3D che ruota, per anifetch. Lo usa make.sh.
+# Logo CachyOS 3D che ruota, per cachyfetch. Lo usa make.sh.
 # Uso: blender -b --factory-startup -P spin3d.py -- <cartella_frame> <texture.png> [svg] [frame] [engine]
 #   texture.png: il logo ritagliato sul suo contenuto, con i bordi allargati (lo prepara make.sh)
 import bpy, bmesh, math, sys, os

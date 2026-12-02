@@ -1,31 +1,40 @@
-# cachyfetch: fastfetch con il logo CachyOS 3D che gira (anifetch + chafa)
+# cachyfetch: fastfetch con il logo CachyOS 3D che gira IN SOTTOFONDO:
+# il prompt resta libero e puoi scrivere mentre il logo gira.
+# Il logo si ferma (sull'ultimo fotogramma) quando dai il primo Invio,
+# quando ridimensioni la finestra o con: cachyfetch --stop
 #
-#   cachyfetch          gira finché non premi un tasto
-#   cachyfetch -l 2     gira 2 volte (3 s a giro)
-#   cachyfetch --cache  prepara la cache (lo fa install.sh; rifallo se cambi GIF o stile)
+#   cachyfetch          fastfetch + logo animato
+#   cachyfetch --stop   ferma il logo
+#   cachyfetch --cache  prepara i fotogrammi di tutte le GIF
 #
 # Colore:  set -U cachyfetch_colore rosso      (torna blu: set -e -U cachyfetch_colore)
 # Stile ASCII invece dei blocchi:  set -U cachyfetch_chafa "--symbols ascii --fg-only"
-function cachyfetch --description 'fastfetch con il logo CachyOS 3D che gira'
-    set -l dir (set -q XDG_DATA_HOME; and echo $XDG_DATA_HOME; or echo ~/.local/share)/cachyfetch
+function cachyfetch --description 'fastfetch con il logo CachyOS 3D che gira in sottofondo'
+    set -l dir (test -n "$XDG_DATA_HOME"; and echo $XDG_DATA_HOME; or echo ~/.local/share)/cachyfetch
+    set -l anim python3 -I $dir/cachyfetch-anim.py
     set -l gif $dir/cachyos-3d.gif
     if set -q cachyfetch_colore; and test -f $dir/cachyos-3d-$cachyfetch_colore.gif
         set gif $dir/cachyos-3d-$cachyfetch_colore.gif
     end
     set -l chafa_args "--symbols block+border+space --fg-only --colors full"
     set -q cachyfetch_chafa; and set chafa_args $cachyfetch_chafa
-    set -l opts -W 48 -H 24 -r 24 -pr 24 --chafa-arguments="$chafa_args" -c cachyfetch
 
-    # cachyfetch --cache: prepara la cache di tutte le GIF lontano dal terminale.
-    # Al primo avvio chafa interroga il terminale e le risposte, finite nello
-    # stdin, farebbero chiudere anifetch come se avessi premuto un tasto.
-    if test "$argv[1]" = --cache
-        for g in $dir/cachyos-3d*.gif
-            echo "cache: "(path basename $g)
-            anifetch $g $opts -b </dev/null >/dev/null 2>&1
-        end
-        return
+    switch "$argv[1]"
+        case --stop
+            if set -q __cachyfetch_pid
+                kill $__cachyfetch_pid 2>/dev/null
+                set -e __cachyfetch_pid
+            end
+            functions -e __cachyfetch_stop_preexec __cachyfetch_stop_prompt 2>/dev/null
+            return
+        case --cache
+            for g in $dir/cachyos-3d*.gif
+                echo "cache: "(path basename $g)
+                $anim frames $g 48 24 "$chafa_args" >/dev/null
+            end
+            return
     end
+    cachyfetch --stop
 
     # una scheda nuova può partire a 80x24 prima di avere la misura vera:
     # aspetta fino a 0,5 s che la finestra si ingrandisca
@@ -35,23 +44,38 @@ function cachyfetch --description 'fastfetch con il logo CachyOS 3D che gira'
         sleep 0.05
         set size (stty size </dev/tty 2>/dev/null | string split ' ')
     end
-    # finestra piccola o anifetch assente -> fastfetch normale
-    if not type -q anifetch; or not test -f $gif; or test (count $size) -ne 2; or test $size[2] -lt 110; or test $size[1] -lt 26
+    if not test -f $gif; or test (count $size) -ne 2; or test $size[2] -lt 110; or test $size[1] -lt 26
         fastfetch
         return
     end
 
-    # sotto anifetch fastfetch vedrebbe "anifetch" come shell: shell, terminale
-    # e font del terminale li legge fish e li passa a fastfetch
-    for l in (fastfetch --pipe -l none -s shell:terminal:terminalfont)
-        switch $l
-            case 'Shell: *'
-                set -fx FF_SHELL (string replace 'Shell: ' '' -- $l)
-            case 'Terminal: *'
-                set -fx FF_TERM (string replace 'Terminal: ' '' -- $l)
-            case 'Terminal Font: *'
-                set -fx FF_TERMFONT (string replace 'Terminal Font: ' '' -- $l)
-        end
+    set -l frames ($anim frames $gif 48 24 "$chafa_args" 2>/dev/null)
+    set -l first $frames/0000.txt
+    if test -z "$frames"; or not test -f $first
+        fastfetch
+        return
     end
-    anifetch $gif $opts $argv
+    set -l h (count (cat $first))
+
+    # fastfetch col primo fotogramma come logo; l'output passa da fish per
+    # contarne le righe e sapere dove sta il logo sullo schermo
+    set -l out (fastfetch --pipe false --logo-type file-raw --logo $first \
+        --logo-width 48 --logo-height $h --logo-padding-top 0 --logo-padding-left 1 \
+        --logo-padding-right 3 | string collect)
+    printf '%s\n' $out
+    set -l n (count (string split \n -- $out))
+
+    set -g __cachyfetch_pid ($anim start $frames $n $fish_pid)
+    test -n "$__cachyfetch_pid"; or return
+
+    # al primo comando (o al primo Invio a vuoto) il logo si ferma:
+    # da lì in poi lo schermo può scorrere e il logo finirebbe sopra il testo
+    function __cachyfetch_stop_preexec --on-event fish_preexec
+        cachyfetch --stop
+    end
+    set -g __cachyfetch_prompts 0
+    function __cachyfetch_stop_prompt --on-event fish_prompt
+        set -g __cachyfetch_prompts (math $__cachyfetch_prompts + 1)
+        test $__cachyfetch_prompts -ge 2; and cachyfetch --stop
+    end
 end
