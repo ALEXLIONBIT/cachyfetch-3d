@@ -68,7 +68,7 @@ function cachyfetch --description 'fastfetch con il logo CachyOS 3D che gira in 
     set -l n 0
     set -l w 0
     for l in (string split \n -- $out | string length --visible)
-        set n (math "$n + max(1, ceil($l / $COLUMNS))")
+        set n (math "$n + max(1, ceil($l / $size[2]))")
         test $l -gt $w; and set w $l
     end
 
