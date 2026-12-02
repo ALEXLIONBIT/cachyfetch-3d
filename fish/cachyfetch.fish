@@ -63,9 +63,16 @@ function cachyfetch --description 'fastfetch con il logo CachyOS 3D che gira in 
         --logo-width 48 --logo-height $h --logo-padding-top 0 --logo-padding-left 1 \
         --logo-padding-right 3 | string collect)
     printf '%s\n' $out
-    set -l n (count (string split \n -- $out))
+    # righe sullo schermo (una riga più larga della finestra va a capo e ne
+    # occupa due) e colonne occupate, per seguire il logo se la finestra cambia
+    set -l n 0
+    set -l w 0
+    for l in (string split \n -- $out | string length --visible)
+        set n (math "$n + max(1, ceil($l / $COLUMNS))")
+        test $l -gt $w; and set w $l
+    end
 
-    set -g __cachyfetch_pid ($anim start $frames $n $fish_pid)
+    set -g __cachyfetch_pid ($anim start $frames $n $fish_pid $w)
     test -n "$__cachyfetch_pid"; or return
 
     # al primo comando (o al primo Invio a vuoto) il logo si ferma:

@@ -41,7 +41,7 @@ Alla fine prepara i fotogrammi in `~/.cache/cachyfetch/`, così al primo avvio p
 
 ## Uso
 
-All'apertura del terminale il logo gira mentre scrivi il primo comando. Si ferma sull'ultimo fotogramma quando premi Invio (da lì lo schermo scorre e il logo finirebbe sopra il testo) o quando ridimensioni la finestra.
+All'apertura del terminale il logo gira mentre scrivi il primo comando. Si ferma sull'ultimo fotogramma quando premi Invio (da lì lo schermo scorre e il logo finirebbe sopra il testo) o se stringi la finestra al punto che le righe vanno a capo. Se la finestra cambia altezza (o compare la barra delle schede) il logo segue il testo e continua a girare.
 
 ```sh
 cachyfetch           # fastfetch + logo che gira in sottofondo
@@ -85,7 +85,7 @@ In `build/spin3d.py` puoi cambiare spessore del rilievo, luci, camera e material
 
 - **3D**: `spin3d.py` importa l'SVG in Blender, estrude i triangoli del logo in un solido e ci proietta sopra i colori originali; i fianchi sono verde-acqua scuro per far vedere lo spessore. Le sfere girano insieme al logo. 72 fotogrammi con sfondo trasparente: un giro completo in 3 secondi che si ripete senza scatti.
 - **Fotogrammi**: `cachyfetch-anim.py` estrae i fotogrammi della GIF con ffmpeg (la GIF mantiene la trasparenza, così lo sfondo resta quello del terminale) e li converte con chafa, una volta sola, in `~/.cache/cachyfetch/`.
-- **Sottofondo**: fastfetch stampa le informazioni con il primo fotogramma come logo. Poi `cachyfetch-anim.py` chiede al terminale la posizione del cursore, calcola dove sta il logo e parte in sottofondo: ogni fotogramma è una sola scrittura su `/dev/tty` che salva il cursore, ridisegna il logo e lo rimette dov'era, quindi non si mescola con quello che scrivi. Al primo comando fish lo ferma (`fish_preexec`/`fish_prompt`).
+- **Sottofondo**: fastfetch stampa le informazioni con il primo fotogramma come logo. Poi `cachyfetch-anim.py` chiede al terminale la posizione del cursore, calcola dove sta il logo e parte in sottofondo: ogni fotogramma è una sola scrittura su `/dev/tty` che salva il cursore, ridisegna il logo e lo rimette dov'era, quindi non si mescola con quello che scrivi. Se la finestra cambia misura ricalcola dove è finito il testo (come fa VTE: si sposta solo se il cursore uscirebbe dallo schermo, e quando la finestra cresce ridiscendono le righe dello scrollback). Al primo comando fish lo ferma (`fish_preexec`/`fish_prompt`).
 - **Schede nuove**: alcuni terminali avviano la shell a 80×24 prima di dare alla scheda la misura vera. `cachyfetch` aspetta fino a mezzo secondo prima di decidere se c'è spazio.
 
 ## English
